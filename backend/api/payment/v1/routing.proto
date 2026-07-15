@@ -1,0 +1,84 @@
+syntax = "proto3";
+
+package payment.v1;
+
+import "google/api/annotations.proto";
+import "payment/v1/common.proto";
+
+option go_package = "github.com/adcwb/payment-gateway/api/payment/v1;v1";
+
+// RoutingService manages the rules that decide, for a given region + payment
+// method + cross-border flag, which ordered chain of channels to try.
+service RoutingService {
+  rpc CreateRoutingRule(CreateRoutingRuleRequest) returns (RoutingRule) {
+    option (google.api.http) = {
+      post: "/v1/routing-rules"
+      body: "*"
+    };
+  }
+
+  rpc UpdateRoutingRule(UpdateRoutingRuleRequest) returns (RoutingRule) {
+    option (google.api.http) = {
+      put: "/v1/routing-rules/{id}"
+      body: "*"
+    };
+  }
+
+  rpc DeleteRoutingRule(DeleteRoutingRuleRequest) returns (DeleteRoutingRuleReply) {
+    option (google.api.http) = {delete: "/v1/routing-rules/{id}"};
+  }
+
+  rpc ListRoutingRules(ListRoutingRulesRequest) returns (ListRoutingRulesReply) {
+    option (google.api.http) = {get: "/v1/routing-rules"};
+  }
+}
+
+enum CrossBorderScope {
+  CROSS_BORDER_SCOPE_ANY = 0;
+  CROSS_BORDER_SCOPE_DOMESTIC_ONLY = 1;
+  CROSS_BORDER_SCOPE_CROSS_BORDER_ONLY = 2;
+}
+
+message RoutingRule {
+  string id = 1;
+  string merchant_id = 2; // empty = global default rule
+  string region = 3; // ISO country code, or "*" for any region
+  MethodType method_type = 4;
+  CrossBorderScope cross_border_scope = 5;
+  repeated string channel_chain = 6; // ordered channel IDs; router falls back down the chain on failure
+  int32 priority = 7; // lower = evaluated first when multiple rules match
+  string created_at = 8;
+  string updated_at = 9;
+}
+
+message CreateRoutingRuleRequest {
+  string merchant_id = 1;
+  string region = 2;
+  MethodType method_type = 3;
+  CrossBorderScope cross_border_scope = 4;
+  repeated string channel_chain = 5;
+  int32 priority = 6;
+}
+
+message UpdateRoutingRuleRequest {
+  string id = 1;
+  string region = 2;
+  MethodType method_type = 3;
+  CrossBorderScope cross_border_scope = 4;
+  repeated string channel_chain = 5;
+  int32 priority = 6;
+}
+
+message DeleteRoutingRuleRequest {
+  string id = 1;
+}
+
+message DeleteRoutingRuleReply {}
+
+message ListRoutingRulesRequest {
+  string merchant_id = 1;
+}
+
+message ListRoutingRulesReply {
+  repeated RoutingRule items = 1;
+}

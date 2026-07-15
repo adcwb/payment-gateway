@@ -1,0 +1,24 @@
+# payment-gateway sample configuration. Every key here is overridable via a
+# PAYGW_* environment variable (see internal/conf/conf.go ApplyEnvOverrides) —
+# production deployments should set secrets via environment, not this file.
+server:
+  http:
+    addr: ":8090"       # PAYGW_HTTP_ADDR — REST API (proto google.api.http routes) + webhooks
+  grpc:
+    addr: ":9100"       # PAYGW_GRPC_ADDR — native gRPC (PaymentService etc.)
+  metrics:
+    addr: ":9091"       # PAYGW_METRICS_ADDR — Prometheus /metrics (mounted on the HTTP server in this version)
+
+database:
+  driver: sqlite         # PAYGW_DB_DRIVER — mysql (recommended in production) | postgres | sqlite (demo/tests only)
+  dsn: "payment_gateway.db" # PAYGW_DB_DSN — mysql example: "user:password@tcp(127.0.0.1:3306)/payment_gateway?charset=utf8mb4&parseTime=True&loc=Local"
+
+redis:
+  addr: "127.0.0.1:6379" # PAYGW_REDIS_ADDR
+  password: ""           # PAYGW_REDIS_PASSWORD
+  db: 0
+
+system:
+  admin_token: "change-this-admin-token"        # PAYGW_ADMIN_TOKEN — empty = open management plane (startup warning)
+  encryption_key: "change-this-to-a-32-byte-secret!" # PAYGW_ENCRYPTION_KEY — must be exactly 32 bytes
+  apple_pay_domain_association_file: ""         # PAYGW_APPLE_PAY_DOMAIN_ASSOCIATION_FILE — path to Apple's issued file

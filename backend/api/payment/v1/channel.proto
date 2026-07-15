@@ -1,0 +1,174 @@
+syntax = "proto3";
+
+package payment.v1;
+
+import "google/api/annotations.proto";
+import "payment/v1/common.proto";
+
+option go_package = "github.com/adcwb/payment-gateway/api/payment/v1;v1";
+
+// ChannelService manages Payment Channels — configured credentials for a
+// PSP/acquirer/wallet/crypto processor account. Credentials are encrypted at
+// rest (AES-256-GCM) and never returned in full by any read endpoint.
+service ChannelService {
+  rpc CreateChannel(CreateChannelRequest) returns (Channel) {
+    option (google.api.http) = {
+      post: "/v1/channels"
+      body: "*"
+    };
+  }
+
+  rpc UpdateChannel(UpdateChannelRequest) returns (Channel) {
+    option (google.api.http) = {
+      put: "/v1/channels/{id}"
+      body: "*"
+    };
+  }
+
+  rpc DeleteChannel(DeleteChannelRequest) returns (DeleteChannelReply) {
+    option (google.api.http) = {delete: "/v1/channels/{id}"};
+  }
+
+  rpc GetChannel(GetChannelRequest) returns (Channel) {
+    option (google.api.http) = {get: "/v1/channels/{id}"};
+  }
+
+  rpc ListChannels(ListChannelsRequest) returns (ListChannelsReply) {
+    option (google.api.http) = {get: "/v1/channels"};
+  }
+
+  // ListChannelKinds returns every registered channel kind's static
+  // metadata — credential field shape and provider-level capability
+  // ceiling — so the console can render a schema-driven create/edit form
+  // and the same declarations back every server-side validation. Static
+  // registry data, no DB round-trip.
+  rpc ListChannelKinds(ListChannelKindsRequest) returns (ListChannelKindsReply) {
+    option (google.api.http) = {get: "/v1/channel-kinds"};
+  }
+}
+
+message Channel {
+  string id = 1;
+  string merchant_id = 2; // empty = platform-level channel available to every merchant
+  string name = 3;
+  // kind is a plain string (registry key, e.g. "stripe"), not an enum —
+  // deliberately, so adding a channel kind never requires a proto/codegen
+  // change; the valid set at any moment is whatever ListChannelKinds returns.
+  string kind = 4;
+  bool enabled = 5;
+  bool sandbox_mode = 6;
+
+  // Capability bits the routing engine filters candidates by — this
+  // channel's own configured (account-level) capabilities, always a subset
+  // of its kind's ListChannelKinds ceiling.
+  repeated MethodType supported_methods = 7;
+  repeated string supported_regions = 8; // ISO country codes, or "*" for global
+  repeated string supported_currencies = 9; // ISO 4217
+  bool supports_cross_border = 10;
+  repeated string supported_issuing_regions = 11; // card issuing countries this channel can settle
+
+  int32 weight = 12; // for weighted candidate selection within a routing rule
+  string created_at = 13;
+  string updated_at = 14;
+
+  // credentials are write-only: accepted on create/update, never echoed
+  // back. configured_credential_keys names which keys are currently set
+  // (never their values) so the console can show a per-field "configured"
+  // badge; credentials_updated_at is the rotation-auditability signal.
+  repeated string configured_credential_keys = 15;
+  string credentials_updated_at = 16;
+
+  // breaker_state is runtime health, not configuration — a read-model
+  // projection from the circuit breaker (Redis), never persisted on this
+  // row. One of "closed" | "open" | "half_open".
+  string breaker_state = 17;
+}
+
+message CreateChannelRequest {
+  string merchant_id = 1;
+  string name = 2;
+  string kind = 3;
+  bool sandbox_mode = 4;
+  repeated MethodType supported_methods = 5;
+  repeated string supported_regions = 6;
+  repeated string supported_currencies = 7;
+  bool supports_cross_border = 8;
+  repeated string supported_issuing_regions = 9;
+  int32 weight = 10;
+  map<string, string> credentials = 11; // e.g. {"secret_key":"sk_test_..."} — encrypted at rest, never logged
+}
+
+// UpdateChannelRequest's scalar fields use proto3 field presence (optional):
+// absent means "leave unchanged". Repeated capability fields use
+// empty-means-unchanged instead (proto3 has no presence for repeated
+// fields) — submit the complete desired list to change one. credentials is a
+// per-key merge (a submitted key with an empty value clears it; an absent
+// key is untouched), never a blind replace of the whole credential set.
+message UpdateChannelRequest {
+  string id = 1;
+  optional string name = 2;
+  optional bool enabled = 3;
+  optional bool sandbox_mode = 4;
+  repeated MethodType supported_methods = 5;
+  repeated string supported_regions = 6;
+  repeated string supported_currencies = 7;
+  optional bool supports_cross_border = 8;
+  repeated string supported_issuing_regions = 9;
+  optional int32 weight = 10;
+  map<string, string> credentials = 11;
+}
+
+message DeleteChannelRequest {
+  string id = 1;
+}
+
+message DeleteChannelReply {}
+
+message GetChannelRequest {
+  string id = 1;
+}
+
+message ListChannelsRequest {
+  string merchant_id = 1;
+}
+
+message ListChannelsReply {
+  repeated Channel items = 1;
+}
+
+message CredentialFieldInfo {
+  string key = 1;
+  string label = 2; // English fallback; console i18n overrides by (kind, key)
+  string type = 3; // "text" | "password" | "textarea" | "select" | "number" | "url"
+  string placeholder = 4;
+  string example = 5;
+  string description = 6;
+  string group = 7; // semantic grouping key; layout is the console's decision
+  bool secret = 8;
+  bool required = 9;
+  string pattern = 10;
+  uint32 min_len = 11;
+  uint32 max_len = 12;
+  repeated string options = 13;
+}
+
+message ChannelKindInfo {
+  string kind = 1;
+  string display_name = 2;
+  string icon_key = 3;
+  string docs_url = 4;
+  repeated CredentialFieldInfo credential_fields = 5;
+  // max_* is the provider-level capability ceiling (Metadata.MaxCapabilities)
+  // — distinct from any configured channel's own (narrower) capabilities.
+  repeated MethodType max_supported_methods = 6;
+  repeated string max_supported_regions = 7;
+  repeated string max_supported_currencies = 8;
+  bool supports_cross_border = 9;
+  repeated string max_supported_issuing_regions = 10;
+}
+
+message ListChannelKindsRequest {}
+
+message ListChannelKindsReply {
+  repeated ChannelKindInfo items = 1;
+}

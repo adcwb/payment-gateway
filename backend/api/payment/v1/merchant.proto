@@ -1,0 +1,168 @@
+syntax = "proto3";
+
+package payment.v1;
+
+import "google/api/annotations.proto";
+
+option go_package = "github.com/adcwb/payment-gateway/api/payment/v1;v1";
+
+// MerchantService manages merchants, their stores, and the API keys used to
+// authenticate PaymentService calls. This mirrors ai-gateway's
+// Tenant -> Project -> Virtual Key hierarchy.
+service MerchantService {
+  rpc CreateMerchant(CreateMerchantRequest) returns (Merchant) {
+    option (google.api.http) = {
+      post: "/v1/merchants"
+      body: "*"
+    };
+  }
+
+  rpc ListMerchants(ListMerchantsRequest) returns (ListMerchantsReply) {
+    option (google.api.http) = {get: "/v1/merchants"};
+  }
+
+  rpc GetMerchant(GetMerchantRequest) returns (Merchant) {
+    option (google.api.http) = {get: "/v1/merchants/{id}"};
+  }
+
+  rpc UpdateMerchant(UpdateMerchantRequest) returns (Merchant) {
+    option (google.api.http) = {
+      put: "/v1/merchants/{id}"
+      body: "*"
+    };
+  }
+
+  // DeleteMerchant permanently removes the merchant from every list/lookup
+  // (soft-delete under the hood — internal/biz/merchant.go — so existing
+  // payment intents/ledger entries tied to it are never orphaned or
+  // silently dropped from the audit trail) and revokes every one of its API
+  // keys so none of them can still authenticate afterward.
+  rpc DeleteMerchant(DeleteMerchantRequest) returns (DeleteMerchantReply) {
+    option (google.api.http) = {delete: "/v1/merchants/{id}"};
+  }
+
+  rpc CreateStore(CreateStoreRequest) returns (Store) {
+    option (google.api.http) = {
+      post: "/v1/stores"
+      body: "*"
+    };
+  }
+
+  rpc ListStores(ListStoresRequest) returns (ListStoresReply) {
+    option (google.api.http) = {get: "/v1/stores"};
+  }
+
+  rpc CreateAPIKey(CreateAPIKeyRequest) returns (APIKeyCreated) {
+    option (google.api.http) = {
+      post: "/v1/api-keys"
+      body: "*"
+    };
+  }
+
+  rpc ListAPIKeys(ListAPIKeysRequest) returns (ListAPIKeysReply) {
+    option (google.api.http) = {get: "/v1/api-keys"};
+  }
+
+  rpc RevokeAPIKey(RevokeAPIKeyRequest) returns (RevokeAPIKeyReply) {
+    option (google.api.http) = {post: "/v1/api-keys/{id}/revoke"};
+  }
+}
+
+message Merchant {
+  string id = 1;
+  string name = 2;
+  string default_country = 3; // ISO country code, used for cross-border determination
+  string default_currency = 4; // ISO 4217, settlement currency default
+  bool enabled = 5;
+  string created_at = 6;
+}
+
+message Store {
+  string id = 1;
+  string merchant_id = 2;
+  string name = 3;
+  string country = 4; // overrides merchant default_country for this store
+  string created_at = 5;
+}
+
+message APIKey {
+  string id = 1;
+  string merchant_id = 2;
+  string name = 3;
+  string prefix = 4; // e.g. "sk-pay-live-ab12" — full secret shown once on creation only
+  bool enabled = 5;
+  string created_at = 6;
+  string last_used_at = 7;
+}
+
+message APIKeyCreated {
+  APIKey key = 1;
+  string secret = 2; // full secret, returned exactly once
+}
+
+message CreateMerchantRequest {
+  string name = 1;
+  string default_country = 2;
+  string default_currency = 3;
+}
+
+message ListMerchantsRequest {
+  int32 page = 1;
+  int32 page_size = 2;
+}
+
+message ListMerchantsReply {
+  repeated Merchant items = 1;
+  int64 total = 2;
+}
+
+message GetMerchantRequest {
+  string id = 1;
+}
+
+message UpdateMerchantRequest {
+  string id = 1;
+  string name = 2;
+  string default_country = 3;
+  string default_currency = 4;
+  bool enabled = 5;
+}
+
+message DeleteMerchantRequest {
+  string id = 1;
+}
+
+message DeleteMerchantReply {}
+
+message CreateStoreRequest {
+  string merchant_id = 1;
+  string name = 2;
+  string country = 3;
+}
+
+message ListStoresRequest {
+  string merchant_id = 1;
+}
+
+message ListStoresReply {
+  repeated Store items = 1;
+}
+
+message CreateAPIKeyRequest {
+  string merchant_id = 1;
+  string name = 2;
+}
+
+message ListAPIKeysRequest {
+  string merchant_id = 1;
+}
+
+message ListAPIKeysReply {
+  repeated APIKey items = 1;
+}
+
+message RevokeAPIKeyRequest {
+  string id = 1;
+}
+
+message RevokeAPIKeyReply {}

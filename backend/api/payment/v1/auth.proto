@@ -1,0 +1,96 @@
+syntax = "proto3";
+
+package payment.v1;
+
+import "google/api/annotations.proto";
+import "payment/v1/common.proto";
+
+option go_package = "github.com/adcwb/payment-gateway/api/payment/v1;v1";
+
+// AuthService resolves the calling principal (bootstrap admin token, admin API
+// key, or session) and manages admin users + their RBAC role per merchant.
+// OIDC/SSO session login is designed (see docs/design/03) but not implemented
+// in this initial version — only the bootstrap admin token and admin API key
+// principal kinds are wired up.
+service AuthService {
+  rpc GetCurrentPrincipal(GetCurrentPrincipalRequest) returns (Principal) {
+    option (google.api.http) = {get: "/v1/auth/me"};
+  }
+
+  rpc CreateAdminUser(CreateAdminUserRequest) returns (AdminUser) {
+    option (google.api.http) = {
+      post: "/v1/users"
+      body: "*"
+    };
+  }
+
+  rpc ListAdminUsers(ListAdminUsersRequest) returns (ListAdminUsersReply) {
+    option (google.api.http) = {get: "/v1/users"};
+  }
+
+  rpc CreateAdminKey(CreateAdminKeyRequest) returns (AdminKeyCreated) {
+    option (google.api.http) = {
+      post: "/v1/admin-keys"
+      body: "*"
+    };
+  }
+
+  rpc ListAdminKeys(ListAdminKeysRequest) returns (ListAdminKeysReply) {
+    option (google.api.http) = {get: "/v1/admin-keys"};
+  }
+}
+
+message Principal {
+  string subject = 1; // user id or "bootstrap"
+  string display_name = 2;
+  bool is_platform_admin = 3;
+  map<string, Role> merchant_roles = 4; // merchant_id -> role
+}
+
+message AdminUser {
+  string id = 1;
+  string email = 2;
+  string display_name = 3;
+  bool is_platform_admin = 4;
+  map<string, Role> merchant_roles = 5;
+  string created_at = 6;
+}
+
+message AdminKey {
+  string id = 1;
+  string name = 2;
+  string prefix = 3; // e.g. "pk-adm-ab12"
+  bool is_platform_admin = 4;
+  string created_at = 5;
+}
+
+message AdminKeyCreated {
+  AdminKey key = 1;
+  string secret = 2;
+}
+
+message GetCurrentPrincipalRequest {}
+
+message CreateAdminUserRequest {
+  string email = 1;
+  string display_name = 2;
+  bool is_platform_admin = 3;
+  map<string, Role> merchant_roles = 4;
+}
+
+message ListAdminUsersRequest {}
+
+message ListAdminUsersReply {
+  repeated AdminUser items = 1;
+}
+
+message CreateAdminKeyRequest {
+  string name = 1;
+  bool is_platform_admin = 2;
+}
+
+message ListAdminKeysRequest {}
+
+message ListAdminKeysReply {
+  repeated AdminKey items = 1;
+}

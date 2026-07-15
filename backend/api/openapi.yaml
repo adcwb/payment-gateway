@@ -1,0 +1,1353 @@
+# Generated with protoc-gen-openapi
+# https://github.com/google/gnostic/tree/master/cmd/protoc-gen-openapi
+
+openapi: 3.0.3
+info:
+    title: ""
+    version: 0.0.1
+paths:
+    /v1/admin-keys:
+        get:
+            tags:
+                - AuthService
+            operationId: AuthService_ListAdminKeys
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/payment.v1.ListAdminKeysReply'
+        post:
+            tags:
+                - AuthService
+            operationId: AuthService_CreateAdminKey
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/payment.v1.CreateAdminKeyRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/payment.v1.AdminKeyCreated'
+    /v1/api-keys:
+        get:
+            tags:
+                - MerchantService
+            operationId: MerchantService_ListAPIKeys
+            parameters:
+                - name: merchantId
+                  in: query
+                  schema:
+                    type: string
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/payment.v1.ListAPIKeysReply'
+        post:
+            tags:
+                - MerchantService
+            operationId: MerchantService_CreateAPIKey
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/payment.v1.CreateAPIKeyRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/payment.v1.APIKeyCreated'
+    /v1/api-keys/{id}/revoke:
+        post:
+            tags:
+                - MerchantService
+            operationId: MerchantService_RevokeAPIKey
+            parameters:
+                - name: id
+                  in: path
+                  required: true
+                  schema:
+                    type: string
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/payment.v1.RevokeAPIKeyReply'
+    /v1/auth/me:
+        get:
+            tags:
+                - AuthService
+            operationId: AuthService_GetCurrentPrincipal
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/payment.v1.Principal'
+    /v1/channel-kinds:
+        get:
+            tags:
+                - ChannelService
+            description: |-
+                ListChannelKinds returns every registered channel kind's static
+                 metadata — credential field shape and provider-level capability
+                 ceiling — so the console can render a schema-driven create/edit form
+                 and the same declarations back every server-side validation. Static
+                 registry data, no DB round-trip.
+            operationId: ChannelService_ListChannelKinds
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/payment.v1.ListChannelKindsReply'
+    /v1/channels:
+        get:
+            tags:
+                - ChannelService
+            operationId: ChannelService_ListChannels
+            parameters:
+                - name: merchantId
+                  in: query
+                  schema:
+                    type: string
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/payment.v1.ListChannelsReply'
+        post:
+            tags:
+                - ChannelService
+            operationId: ChannelService_CreateChannel
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/payment.v1.CreateChannelRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/payment.v1.Channel'
+    /v1/channels/{id}:
+        get:
+            tags:
+                - ChannelService
+            operationId: ChannelService_GetChannel
+            parameters:
+                - name: id
+                  in: path
+                  required: true
+                  schema:
+                    type: string
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/payment.v1.Channel'
+        put:
+            tags:
+                - ChannelService
+            operationId: ChannelService_UpdateChannel
+            parameters:
+                - name: id
+                  in: path
+                  required: true
+                  schema:
+                    type: string
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/payment.v1.UpdateChannelRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/payment.v1.Channel'
+        delete:
+            tags:
+                - ChannelService
+            operationId: ChannelService_DeleteChannel
+            parameters:
+                - name: id
+                  in: path
+                  required: true
+                  schema:
+                    type: string
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/payment.v1.DeleteChannelReply'
+    /v1/checkout/methods:
+        get:
+            tags:
+                - PaymentService
+            operationId: PaymentService_GetEligiblePaymentMethods
+            parameters:
+                - name: storeId
+                  in: query
+                  schema:
+                    type: string
+                - name: region
+                  in: query
+                  schema:
+                    type: string
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/payment.v1.GetEligiblePaymentMethodsReply'
+    /v1/merchants:
+        get:
+            tags:
+                - MerchantService
+            operationId: MerchantService_ListMerchants
+            parameters:
+                - name: page
+                  in: query
+                  schema:
+                    type: integer
+                    format: int32
+                - name: pageSize
+                  in: query
+                  schema:
+                    type: integer
+                    format: int32
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/payment.v1.ListMerchantsReply'
+        post:
+            tags:
+                - MerchantService
+            operationId: MerchantService_CreateMerchant
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/payment.v1.CreateMerchantRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/payment.v1.Merchant'
+    /v1/merchants/{id}:
+        get:
+            tags:
+                - MerchantService
+            operationId: MerchantService_GetMerchant
+            parameters:
+                - name: id
+                  in: path
+                  required: true
+                  schema:
+                    type: string
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/payment.v1.Merchant'
+        put:
+            tags:
+                - MerchantService
+            operationId: MerchantService_UpdateMerchant
+            parameters:
+                - name: id
+                  in: path
+                  required: true
+                  schema:
+                    type: string
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/payment.v1.UpdateMerchantRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/payment.v1.Merchant'
+        delete:
+            tags:
+                - MerchantService
+            description: |-
+                DeleteMerchant permanently removes the merchant from every list/lookup
+                 (soft-delete under the hood — internal/biz/merchant.go — so existing
+                 payment intents/ledger entries tied to it are never orphaned or
+                 silently dropped from the audit trail) and revokes every one of its API
+                 keys so none of them can still authenticate afterward.
+            operationId: MerchantService_DeleteMerchant
+            parameters:
+                - name: id
+                  in: path
+                  required: true
+                  schema:
+                    type: string
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/payment.v1.DeleteMerchantReply'
+    /v1/payment-intents:
+        get:
+            tags:
+                - PaymentService
+            operationId: PaymentService_ListPaymentIntents
+            parameters:
+                - name: storeId
+                  in: query
+                  schema:
+                    type: string
+                - name: status
+                  in: query
+                  schema:
+                    type: integer
+                    format: enum
+                - name: page
+                  in: query
+                  schema:
+                    type: integer
+                    format: int32
+                - name: pageSize
+                  in: query
+                  schema:
+                    type: integer
+                    format: int32
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/payment.v1.ListPaymentIntentsReply'
+        post:
+            tags:
+                - PaymentService
+            operationId: PaymentService_CreatePaymentIntent
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/payment.v1.CreatePaymentIntentRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/payment.v1.PaymentIntent'
+    /v1/payment-intents/{id}:
+        get:
+            tags:
+                - PaymentService
+            operationId: PaymentService_GetPaymentIntent
+            parameters:
+                - name: id
+                  in: path
+                  required: true
+                  schema:
+                    type: string
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/payment.v1.PaymentIntent'
+    /v1/payment-intents/{id}/cancel:
+        post:
+            tags:
+                - PaymentService
+            operationId: PaymentService_CancelPaymentIntent
+            parameters:
+                - name: id
+                  in: path
+                  required: true
+                  schema:
+                    type: string
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/payment.v1.CancelPaymentIntentRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/payment.v1.PaymentIntent'
+    /v1/payment-intents/{id}/capture:
+        post:
+            tags:
+                - PaymentService
+            operationId: PaymentService_CapturePaymentIntent
+            parameters:
+                - name: id
+                  in: path
+                  required: true
+                  schema:
+                    type: string
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/payment.v1.CapturePaymentIntentRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/payment.v1.PaymentIntent'
+    /v1/payment-intents/{id}/confirm:
+        post:
+            tags:
+                - PaymentService
+            operationId: PaymentService_ConfirmPaymentIntent
+            parameters:
+                - name: id
+                  in: path
+                  required: true
+                  schema:
+                    type: string
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/payment.v1.ConfirmPaymentIntentRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/payment.v1.PaymentIntent'
+    /v1/payment-intents/{id}/refunds:
+        post:
+            tags:
+                - PaymentService
+            operationId: PaymentService_RefundPayment
+            parameters:
+                - name: id
+                  in: path
+                  required: true
+                  schema:
+                    type: string
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/payment.v1.RefundPaymentRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/payment.v1.Refund'
+    /v1/routing-rules:
+        get:
+            tags:
+                - RoutingService
+            operationId: RoutingService_ListRoutingRules
+            parameters:
+                - name: merchantId
+                  in: query
+                  schema:
+                    type: string
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/payment.v1.ListRoutingRulesReply'
+        post:
+            tags:
+                - RoutingService
+            operationId: RoutingService_CreateRoutingRule
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/payment.v1.CreateRoutingRuleRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/payment.v1.RoutingRule'
+    /v1/routing-rules/{id}:
+        put:
+            tags:
+                - RoutingService
+            operationId: RoutingService_UpdateRoutingRule
+            parameters:
+                - name: id
+                  in: path
+                  required: true
+                  schema:
+                    type: string
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/payment.v1.UpdateRoutingRuleRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/payment.v1.RoutingRule'
+        delete:
+            tags:
+                - RoutingService
+            operationId: RoutingService_DeleteRoutingRule
+            parameters:
+                - name: id
+                  in: path
+                  required: true
+                  schema:
+                    type: string
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/payment.v1.DeleteRoutingRuleReply'
+    /v1/stores:
+        get:
+            tags:
+                - MerchantService
+            operationId: MerchantService_ListStores
+            parameters:
+                - name: merchantId
+                  in: query
+                  schema:
+                    type: string
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/payment.v1.ListStoresReply'
+        post:
+            tags:
+                - MerchantService
+            operationId: MerchantService_CreateStore
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/payment.v1.CreateStoreRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/payment.v1.Store'
+    /v1/users:
+        get:
+            tags:
+                - AuthService
+            operationId: AuthService_ListAdminUsers
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/payment.v1.ListAdminUsersReply'
+        post:
+            tags:
+                - AuthService
+            operationId: AuthService_CreateAdminUser
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/payment.v1.CreateAdminUserRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/payment.v1.AdminUser'
+components:
+    schemas:
+        payment.v1.APIKey:
+            type: object
+            properties:
+                id:
+                    type: string
+                merchantId:
+                    type: string
+                name:
+                    type: string
+                prefix:
+                    type: string
+                enabled:
+                    type: boolean
+                createdAt:
+                    type: string
+                lastUsedAt:
+                    type: string
+        payment.v1.APIKeyCreated:
+            type: object
+            properties:
+                key:
+                    $ref: '#/components/schemas/payment.v1.APIKey'
+                secret:
+                    type: string
+        payment.v1.AdminKey:
+            type: object
+            properties:
+                id:
+                    type: string
+                name:
+                    type: string
+                prefix:
+                    type: string
+                isPlatformAdmin:
+                    type: boolean
+                createdAt:
+                    type: string
+        payment.v1.AdminKeyCreated:
+            type: object
+            properties:
+                key:
+                    $ref: '#/components/schemas/payment.v1.AdminKey'
+                secret:
+                    type: string
+        payment.v1.AdminUser:
+            type: object
+            properties:
+                id:
+                    type: string
+                email:
+                    type: string
+                displayName:
+                    type: string
+                isPlatformAdmin:
+                    type: boolean
+                merchantRoles:
+                    type: object
+                    additionalProperties:
+                        type: integer
+                        format: enum
+                createdAt:
+                    type: string
+        payment.v1.CancelPaymentIntentRequest:
+            type: object
+            properties:
+                id:
+                    type: string
+                reason:
+                    type: string
+        payment.v1.CapturePaymentIntentRequest:
+            type: object
+            properties:
+                id:
+                    type: string
+                amount:
+                    $ref: '#/components/schemas/payment.v1.Money'
+        payment.v1.Channel:
+            type: object
+            properties:
+                id:
+                    type: string
+                merchantId:
+                    type: string
+                name:
+                    type: string
+                kind:
+                    type: string
+                    description: |-
+                        kind is a plain string (registry key, e.g. "stripe"), not an enum —
+                         deliberately, so adding a channel kind never requires a proto/codegen
+                         change; the valid set at any moment is whatever ListChannelKinds returns.
+                enabled:
+                    type: boolean
+                sandboxMode:
+                    type: boolean
+                supportedMethods:
+                    type: array
+                    items:
+                        type: integer
+                        format: enum
+                    description: |-
+                        Capability bits the routing engine filters candidates by — this
+                         channel's own configured (account-level) capabilities, always a subset
+                         of its kind's ListChannelKinds ceiling.
+                supportedRegions:
+                    type: array
+                    items:
+                        type: string
+                supportedCurrencies:
+                    type: array
+                    items:
+                        type: string
+                supportsCrossBorder:
+                    type: boolean
+                supportedIssuingRegions:
+                    type: array
+                    items:
+                        type: string
+                weight:
+                    type: integer
+                    format: int32
+                createdAt:
+                    type: string
+                updatedAt:
+                    type: string
+                configuredCredentialKeys:
+                    type: array
+                    items:
+                        type: string
+                    description: |-
+                        credentials are write-only: accepted on create/update, never echoed
+                         back. configured_credential_keys names which keys are currently set
+                         (never their values) so the console can show a per-field "configured"
+                         badge; credentials_updated_at is the rotation-auditability signal.
+                credentialsUpdatedAt:
+                    type: string
+                breakerState:
+                    type: string
+                    description: |-
+                        breaker_state is runtime health, not configuration — a read-model
+                         projection from the circuit breaker (Redis), never persisted on this
+                         row. One of "closed" | "open" | "half_open".
+        payment.v1.ChannelKindInfo:
+            type: object
+            properties:
+                kind:
+                    type: string
+                displayName:
+                    type: string
+                iconKey:
+                    type: string
+                docsUrl:
+                    type: string
+                credentialFields:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/payment.v1.CredentialFieldInfo'
+                maxSupportedMethods:
+                    type: array
+                    items:
+                        type: integer
+                        format: enum
+                    description: |-
+                        max_* is the provider-level capability ceiling (Metadata.MaxCapabilities)
+                         — distinct from any configured channel's own (narrower) capabilities.
+                maxSupportedRegions:
+                    type: array
+                    items:
+                        type: string
+                maxSupportedCurrencies:
+                    type: array
+                    items:
+                        type: string
+                supportsCrossBorder:
+                    type: boolean
+                maxSupportedIssuingRegions:
+                    type: array
+                    items:
+                        type: string
+        payment.v1.ConfirmPaymentIntentRequest:
+            type: object
+            properties:
+                id:
+                    type: string
+                paymentMethodToken:
+                    type: string
+                cardIssuingCountry:
+                    type: string
+                cardBin:
+                    type: string
+                    description: |-
+                        card_bin is the card's first 6-8 digits (never the full PAN) — a BIN
+                         prefix is not sensitive cardholder data in isolation and is commonly
+                         collected client-side for pre-authorization region/cross-border routing.
+                         Used as a fallback to resolve card_issuing_country when the caller
+                         doesn't already know it (docs/design/07-cross-border-payments-and-fx.md).
+        payment.v1.CreateAPIKeyRequest:
+            type: object
+            properties:
+                merchantId:
+                    type: string
+                name:
+                    type: string
+        payment.v1.CreateAdminKeyRequest:
+            type: object
+            properties:
+                name:
+                    type: string
+                isPlatformAdmin:
+                    type: boolean
+        payment.v1.CreateAdminUserRequest:
+            type: object
+            properties:
+                email:
+                    type: string
+                displayName:
+                    type: string
+                isPlatformAdmin:
+                    type: boolean
+                merchantRoles:
+                    type: object
+                    additionalProperties:
+                        type: integer
+                        format: enum
+        payment.v1.CreateChannelRequest:
+            type: object
+            properties:
+                merchantId:
+                    type: string
+                name:
+                    type: string
+                kind:
+                    type: string
+                sandboxMode:
+                    type: boolean
+                supportedMethods:
+                    type: array
+                    items:
+                        type: integer
+                        format: enum
+                supportedRegions:
+                    type: array
+                    items:
+                        type: string
+                supportedCurrencies:
+                    type: array
+                    items:
+                        type: string
+                supportsCrossBorder:
+                    type: boolean
+                supportedIssuingRegions:
+                    type: array
+                    items:
+                        type: string
+                weight:
+                    type: integer
+                    format: int32
+                credentials:
+                    type: object
+                    additionalProperties:
+                        type: string
+        payment.v1.CreateMerchantRequest:
+            type: object
+            properties:
+                name:
+                    type: string
+                defaultCountry:
+                    type: string
+                defaultCurrency:
+                    type: string
+        payment.v1.CreatePaymentIntentRequest:
+            type: object
+            properties:
+                storeId:
+                    type: string
+                amount:
+                    $ref: '#/components/schemas/payment.v1.Money'
+                methodType:
+                    type: integer
+                    format: enum
+                region:
+                    type: string
+                idempotencyKey:
+                    type: string
+                purposeCode:
+                    type: string
+                returnUrl:
+                    type: string
+        payment.v1.CreateRoutingRuleRequest:
+            type: object
+            properties:
+                merchantId:
+                    type: string
+                region:
+                    type: string
+                methodType:
+                    type: integer
+                    format: enum
+                crossBorderScope:
+                    type: integer
+                    format: enum
+                channelChain:
+                    type: array
+                    items:
+                        type: string
+                priority:
+                    type: integer
+                    format: int32
+        payment.v1.CreateStoreRequest:
+            type: object
+            properties:
+                merchantId:
+                    type: string
+                name:
+                    type: string
+                country:
+                    type: string
+        payment.v1.CredentialFieldInfo:
+            type: object
+            properties:
+                key:
+                    type: string
+                label:
+                    type: string
+                type:
+                    type: string
+                placeholder:
+                    type: string
+                example:
+                    type: string
+                description:
+                    type: string
+                group:
+                    type: string
+                secret:
+                    type: boolean
+                required:
+                    type: boolean
+                pattern:
+                    type: string
+                minLen:
+                    type: integer
+                    format: uint32
+                maxLen:
+                    type: integer
+                    format: uint32
+                options:
+                    type: array
+                    items:
+                        type: string
+        payment.v1.DeleteChannelReply:
+            type: object
+            properties: {}
+        payment.v1.DeleteMerchantReply:
+            type: object
+            properties: {}
+        payment.v1.DeleteRoutingRuleReply:
+            type: object
+            properties: {}
+        payment.v1.EligibleMethod:
+            type: object
+            properties:
+                methodType:
+                    type: integer
+                    format: enum
+                cardNetworks:
+                    type: array
+                    items:
+                        type: integer
+                        format: enum
+                displayName:
+                    type: string
+        payment.v1.GetEligiblePaymentMethodsReply:
+            type: object
+            properties:
+                methods:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/payment.v1.EligibleMethod'
+        payment.v1.ListAPIKeysReply:
+            type: object
+            properties:
+                items:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/payment.v1.APIKey'
+        payment.v1.ListAdminKeysReply:
+            type: object
+            properties:
+                items:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/payment.v1.AdminKey'
+        payment.v1.ListAdminUsersReply:
+            type: object
+            properties:
+                items:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/payment.v1.AdminUser'
+        payment.v1.ListChannelKindsReply:
+            type: object
+            properties:
+                items:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/payment.v1.ChannelKindInfo'
+        payment.v1.ListChannelsReply:
+            type: object
+            properties:
+                items:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/payment.v1.Channel'
+        payment.v1.ListMerchantsReply:
+            type: object
+            properties:
+                items:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/payment.v1.Merchant'
+                total:
+                    type: string
+        payment.v1.ListPaymentIntentsReply:
+            type: object
+            properties:
+                items:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/payment.v1.PaymentIntent'
+                total:
+                    type: string
+        payment.v1.ListRoutingRulesReply:
+            type: object
+            properties:
+                items:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/payment.v1.RoutingRule'
+        payment.v1.ListStoresReply:
+            type: object
+            properties:
+                items:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/payment.v1.Store'
+        payment.v1.Merchant:
+            type: object
+            properties:
+                id:
+                    type: string
+                name:
+                    type: string
+                defaultCountry:
+                    type: string
+                defaultCurrency:
+                    type: string
+                enabled:
+                    type: boolean
+                createdAt:
+                    type: string
+        payment.v1.Money:
+            type: object
+            properties:
+                currency:
+                    type: string
+                amountMinor:
+                    type: string
+            description: |-
+                Money is always expressed in minor units (cents) of the given ISO 4217 currency
+                 to avoid floating point rounding in monetary calculations.
+        payment.v1.PaymentIntent:
+            type: object
+            properties:
+                id:
+                    type: string
+                merchantId:
+                    type: string
+                storeId:
+                    type: string
+                amount:
+                    $ref: '#/components/schemas/payment.v1.Money'
+                capturedAmount:
+                    $ref: '#/components/schemas/payment.v1.Money'
+                settlementAmount:
+                    allOf:
+                        - $ref: '#/components/schemas/payment.v1.Money'
+                    description: |-
+                        settlement_amount is the channel-reported amount actually settled to the
+                         merchant, which may be in a different currency than `amount` for a
+                         cross-border transaction. FX conversion is delegated to the channel; the
+                         gateway only records what the channel reports, never quotes its own rate.
+                methodType:
+                    type: integer
+                    format: enum
+                cardNetwork:
+                    type: integer
+                    format: enum
+                status:
+                    type: integer
+                    format: enum
+                region:
+                    type: string
+                cardIssuingCountry:
+                    type: string
+                isCrossBorder:
+                    type: boolean
+                channel:
+                    type: string
+                channelReference:
+                    type: string
+                idempotencyKey:
+                    type: string
+                purposeCode:
+                    type: string
+                clientSecret:
+                    type: string
+                failureReason:
+                    type: string
+                createdAt:
+                    type: string
+                updatedAt:
+                    type: string
+        payment.v1.Principal:
+            type: object
+            properties:
+                subject:
+                    type: string
+                displayName:
+                    type: string
+                isPlatformAdmin:
+                    type: boolean
+                merchantRoles:
+                    type: object
+                    additionalProperties:
+                        type: integer
+                        format: enum
+        payment.v1.Refund:
+            type: object
+            properties:
+                id:
+                    type: string
+                paymentIntentId:
+                    type: string
+                amount:
+                    $ref: '#/components/schemas/payment.v1.Money'
+                status:
+                    type: integer
+                    format: enum
+                channelReference:
+                    type: string
+                reason:
+                    type: string
+                idempotencyKey:
+                    type: string
+                createdAt:
+                    type: string
+        payment.v1.RefundPaymentRequest:
+            type: object
+            properties:
+                id:
+                    type: string
+                amount:
+                    $ref: '#/components/schemas/payment.v1.Money'
+                reason:
+                    type: string
+                idempotencyKey:
+                    type: string
+        payment.v1.RevokeAPIKeyReply:
+            type: object
+            properties: {}
+        payment.v1.RoutingRule:
+            type: object
+            properties:
+                id:
+                    type: string
+                merchantId:
+                    type: string
+                region:
+                    type: string
+                methodType:
+                    type: integer
+                    format: enum
+                crossBorderScope:
+                    type: integer
+                    format: enum
+                channelChain:
+                    type: array
+                    items:
+                        type: string
+                priority:
+                    type: integer
+                    format: int32
+                createdAt:
+                    type: string
+                updatedAt:
+                    type: string
+        payment.v1.Store:
+            type: object
+            properties:
+                id:
+                    type: string
+                merchantId:
+                    type: string
+                name:
+                    type: string
+                country:
+                    type: string
+                createdAt:
+                    type: string
+        payment.v1.UpdateChannelRequest:
+            type: object
+            properties:
+                id:
+                    type: string
+                name:
+                    type: string
+                enabled:
+                    type: boolean
+                sandboxMode:
+                    type: boolean
+                supportedMethods:
+                    type: array
+                    items:
+                        type: integer
+                        format: enum
+                supportedRegions:
+                    type: array
+                    items:
+                        type: string
+                supportedCurrencies:
+                    type: array
+                    items:
+                        type: string
+                supportsCrossBorder:
+                    type: boolean
+                supportedIssuingRegions:
+                    type: array
+                    items:
+                        type: string
+                weight:
+                    type: integer
+                    format: int32
+                credentials:
+                    type: object
+                    additionalProperties:
+                        type: string
+            description: |-
+                UpdateChannelRequest's scalar fields use proto3 field presence (optional):
+                 absent means "leave unchanged". Repeated capability fields use
+                 empty-means-unchanged instead (proto3 has no presence for repeated
+                 fields) — submit the complete desired list to change one. credentials is a
+                 per-key merge (a submitted key with an empty value clears it; an absent
+                 key is untouched), never a blind replace of the whole credential set.
+        payment.v1.UpdateMerchantRequest:
+            type: object
+            properties:
+                id:
+                    type: string
+                name:
+                    type: string
+                defaultCountry:
+                    type: string
+                defaultCurrency:
+                    type: string
+                enabled:
+                    type: boolean
+        payment.v1.UpdateRoutingRuleRequest:
+            type: object
+            properties:
+                id:
+                    type: string
+                region:
+                    type: string
+                methodType:
+                    type: integer
+                    format: enum
+                crossBorderScope:
+                    type: integer
+                    format: enum
+                channelChain:
+                    type: array
+                    items:
+                        type: string
+                priority:
+                    type: integer
+                    format: int32
+tags:
+    - name: AuthService
+      description: |-
+        AuthService resolves the calling principal (bootstrap admin token, admin API
+         key, or session) and manages admin users + their RBAC role per merchant.
+         OIDC/SSO session login is designed (see docs/design/03) but not implemented
+         in this initial version — only the bootstrap admin token and admin API key
+         principal kinds are wired up.
+    - name: ChannelService
+      description: |-
+        ChannelService manages Payment Channels — configured credentials for a
+         PSP/acquirer/wallet/crypto processor account. Credentials are encrypted at
+         rest (AES-256-GCM) and never returned in full by any read endpoint.
+    - name: MerchantService
+      description: |-
+        MerchantService manages merchants, their stores, and the API keys used to
+         authenticate PaymentService calls. This mirrors ai-gateway's
+         Tenant -> Project -> Virtual Key hierarchy.
+    - name: PaymentService
+      description: |-
+        PaymentService is the merchant-facing payment orchestration API: create/confirm/
+         capture/cancel a payment intent, refund it, and discover which methods are
+         eligible for a given region/device before checkout renders.
+    - name: RoutingService
+      description: |-
+        RoutingService manages the rules that decide, for a given region + payment
+         method + cross-border flag, which ordered chain of channels to try.

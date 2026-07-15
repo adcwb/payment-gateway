@@ -1,0 +1,62 @@
+syntax = "proto3";
+
+package payment.v1;
+
+option go_package = "github.com/adcwb/payment-gateway/api/payment/v1;v1";
+
+// Money is always expressed in minor units (cents) of the given ISO 4217 currency
+// to avoid floating point rounding in monetary calculations.
+message Money {
+  string currency = 1;
+  int64 amount_minor = 2;
+}
+
+enum MethodType {
+  METHOD_TYPE_UNSPECIFIED = 0;
+  METHOD_TYPE_CARD = 1;
+  METHOD_TYPE_APPLE_PAY = 2;
+  METHOD_TYPE_GOOGLE_PAY = 3;
+  METHOD_TYPE_ALIPAY = 4;
+  METHOD_TYPE_WECHAT_PAY = 5;
+  METHOD_TYPE_PAYPAL = 6;
+  METHOD_TYPE_CRYPTO = 7;
+}
+
+enum CardNetwork {
+  CARD_NETWORK_UNSPECIFIED = 0;
+  CARD_NETWORK_VISA = 1;
+  CARD_NETWORK_MASTERCARD = 2;
+  CARD_NETWORK_AMEX = 3;
+  CARD_NETWORK_UNIONPAY = 4;
+}
+
+enum PaymentStatus {
+  PAYMENT_STATUS_UNSPECIFIED = 0;
+  PAYMENT_STATUS_CREATED = 1;
+  PAYMENT_STATUS_PENDING = 2;
+  PAYMENT_STATUS_AUTHORIZED = 3;
+  PAYMENT_STATUS_CAPTURED = 4;
+  PAYMENT_STATUS_SETTLED = 5;
+  PAYMENT_STATUS_FAILED = 6;
+  PAYMENT_STATUS_CANCELED = 7;
+  PAYMENT_STATUS_EXPIRED = 8;
+  PAYMENT_STATUS_REFUND_PENDING = 9;
+  PAYMENT_STATUS_PARTIALLY_REFUNDED = 10;
+  PAYMENT_STATUS_REFUNDED = 11;
+}
+
+enum RefundStatus {
+  REFUND_STATUS_UNSPECIFIED = 0;
+  REFUND_STATUS_PENDING = 1;
+  REFUND_STATUS_SUCCEEDED = 2;
+  REFUND_STATUS_FAILED = 3;
+}
+
+// Role is a fixed, ranked RBAC role — mirrors ai-gateway's four-role matrix.
+enum Role {
+  ROLE_UNSPECIFIED = 0;
+  ROLE_VIEWER = 1;
+  ROLE_MEMBER = 2;
+  ROLE_ADMIN = 3;
+  ROLE_OWNER = 4;
+}

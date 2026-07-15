@@ -1,0 +1,36 @@
+replicaCount: 2
+
+image:
+  repository: ghcr.io/adcwb/payment-gateway
+  tag: latest
+  pullPolicy: IfNotPresent
+
+service:
+  type: ClusterIP
+  httpPort: 8090
+  grpcPort: 9100
+  metricsPort: 9091
+
+# The gateway is stateless: point it at managed MySQL/PostgreSQL and Redis.
+config:
+  dbDriver: mysql
+  dbDSN: ""            # REQUIRED, e.g. user:pass@tcp(mysql:3306)/payment_gateway?parseTime=True
+  redisAddr: ""        # REQUIRED, e.g. redis:6379
+  redisPassword: ""
+
+secrets:
+  # REQUIRED: exactly 32 bytes; encrypts channel credentials at rest
+  encryptionKey: ""
+  # REQUIRED in production: bearer token for the management API
+  adminToken: ""
+
+resources:
+  requests: { cpu: 250m, memory: 256Mi }
+  limits: { cpu: "1", memory: 512Mi }
+
+podDisruptionBudget:
+  enabled: true
+  minAvailable: 1
+
+serviceMonitor:
+  enabled: false   # requires the Prometheus Operator CRDs

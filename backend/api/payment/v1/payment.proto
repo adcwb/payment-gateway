@@ -1,0 +1,196 @@
+syntax = "proto3";
+
+package payment.v1;
+
+import "google/api/annotations.proto";
+import "payment/v1/common.proto";
+
+option go_package = "github.com/adcwb/payment-gateway/api/payment/v1;v1";
+
+// PaymentService is the merchant-facing payment orchestration API: create/confirm/
+// capture/cancel a payment intent, refund it, and discover which methods are
+// eligible for a given region/device before checkout renders.
+service PaymentService {
+  rpc CreatePaymentIntent(CreatePaymentIntentRequest) returns (PaymentIntent) {
+    option (google.api.http) = {
+      post: "/v1/payment-intents"
+      body: "*"
+    };
+  }
+
+  rpc ConfirmPaymentIntent(ConfirmPaymentIntentRequest) returns (PaymentIntent) {
+    option (google.api.http) = {
+      post: "/v1/payment-intents/{id}/confirm"
+      body: "*"
+    };
+  }
+
+  rpc CapturePaymentIntent(CapturePaymentIntentRequest) returns (PaymentIntent) {
+    option (google.api.http) = {
+      post: "/v1/payment-intents/{id}/capture"
+      body: "*"
+    };
+  }
+
+  rpc CancelPaymentIntent(CancelPaymentIntentRequest) returns (PaymentIntent) {
+    option (google.api.http) = {
+      post: "/v1/payment-intents/{id}/cancel"
+      body: "*"
+    };
+  }
+
+  rpc RefundPayment(RefundPaymentRequest) returns (Refund) {
+    option (google.api.http) = {
+      post: "/v1/payment-intents/{id}/refunds"
+      body: "*"
+    };
+  }
+
+  rpc GetPaymentIntent(GetPaymentIntentRequest) returns (PaymentIntent) {
+    option (google.api.http) = {get: "/v1/payment-intents/{id}"};
+  }
+
+  rpc ListPaymentIntents(ListPaymentIntentsRequest) returns (ListPaymentIntentsReply) {
+    option (google.api.http) = {get: "/v1/payment-intents"};
+  }
+
+  rpc GetEligiblePaymentMethods(GetEligiblePaymentMethodsRequest) returns (GetEligiblePaymentMethodsReply) {
+    option (google.api.http) = {get: "/v1/checkout/methods"};
+  }
+
+  // ListPaymentAttempts returns every channel candidate considered for one
+  // PaymentIntent's confirm — the routing-decision trace (design doc Part I
+  // §3): which rule matched, which channels were tried or skipped and why,
+  // in order.
+  rpc ListPaymentAttempts(ListPaymentAttemptsRequest) returns (ListPaymentAttemptsReply) {
+    option (google.api.http) = {get: "/v1/payment-intents/{payment_intent_id}/attempts"};
+  }
+}
+
+message PaymentIntent {
+  string id = 1;
+  string merchant_id = 2;
+  string store_id = 3;
+  Money amount = 4;
+  Money captured_amount = 5;
+  // settlement_amount is the channel-reported amount actually settled to the
+  // merchant, which may be in a different currency than `amount` for a
+  // cross-border transaction. FX conversion is delegated to the channel; the
+  // gateway only records what the channel reports, never quotes its own rate.
+  Money settlement_amount = 6;
+  MethodType method_type = 7;
+  CardNetwork card_network = 8;
+  PaymentStatus status = 9;
+  string region = 10;
+  string card_issuing_country = 11;
+  bool is_cross_border = 12;
+  string channel = 13;
+  string channel_reference = 14;
+  string idempotency_key = 15;
+  string purpose_code = 16;
+  string client_secret = 17;
+  string failure_reason = 18;
+  string created_at = 19;
+  string updated_at = 20;
+}
+
+message Refund {
+  string id = 1;
+  string payment_intent_id = 2;
+  Money amount = 3;
+  RefundStatus status = 4;
+  string channel_reference = 5;
+  string reason = 6;
+  string idempotency_key = 7;
+  string created_at = 8;
+}
+
+message CreatePaymentIntentRequest {
+  string store_id = 1;
+  Money amount = 2;
+  MethodType method_type = 3;
+  string region = 4;
+  string idempotency_key = 5;
+  string purpose_code = 6;
+  string return_url = 7;
+}
+
+message ConfirmPaymentIntentRequest {
+  string id = 1;
+  string payment_method_token = 2; // opaque token from the channel's client-side SDK (never a raw PAN)
+  string card_issuing_country = 3; // populated from token metadata when the channel supplies it
+  // card_bin is the card's first 6-8 digits (never the full PAN) — a BIN
+  // prefix is not sensitive cardholder data in isolation and is commonly
+  // collected client-side for pre-authorization region/cross-border routing.
+  // Used as a fallback to resolve card_issuing_country when the caller
+  // doesn't already know it (docs/design/07-cross-border-payments-and-fx.md).
+  string card_bin = 4;
+}
+
+message CapturePaymentIntentRequest {
+  string id = 1;
+  Money amount = 2; // optional partial capture; unset = capture full authorized amount
+}
+
+message CancelPaymentIntentRequest {
+  string id = 1;
+  string reason = 2;
+}
+
+message RefundPaymentRequest {
+  string id = 1;
+  Money amount = 2; // optional partial refund; unset = full refund
+  string reason = 3;
+  string idempotency_key = 4;
+}
+
+message GetPaymentIntentRequest {
+  string id = 1;
+}
+
+message ListPaymentIntentsRequest {
+  string store_id = 1;
+  PaymentStatus status = 2;
+  int32 page = 3;
+  int32 page_size = 4;
+}
+
+message ListPaymentIntentsReply {
+  repeated PaymentIntent items = 1;
+  int64 total = 2;
+}
+
+message EligibleMethod {
+  MethodType method_type = 1;
+  repeated CardNetwork card_networks = 2; // populated when method_type == METHOD_TYPE_CARD
+  string display_name = 3;
+}
+
+message GetEligiblePaymentMethodsRequest {
+  string store_id = 1;
+  string region = 2; // ISO country code of the customer
+}
+
+message GetEligiblePaymentMethodsReply {
+  repeated EligibleMethod methods = 1;
+}
+
+message PaymentAttempt {
+  uint64 id = 1;
+  string payment_intent_id = 2;
+  string channel_id = 3;
+  string routing_rule_id = 4;
+  int32 seq = 5; // position in the ordered candidate list, 1-based
+  string outcome = 6; // authorized|captured|pending|declined|transport_error|skipped_breaker|skipped_disabled|skipped_capability|skipped_config
+  string failure_reason = 7;
+  int64 latency_ms = 8;
+  string created_at = 9;
+}
+
+message ListPaymentAttemptsRequest {
+  string payment_intent_id = 1;
+}
+
+message ListPaymentAttemptsReply {
+  repeated PaymentAttempt items = 1;
+}

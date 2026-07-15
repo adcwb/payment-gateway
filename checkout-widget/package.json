@@ -1,0 +1,17 @@
+{
+  "name": "@payment-gateway/checkout-widget",
+  "version": "0.1.0",
+  "description": "Embeddable customer-facing checkout snippet for payment-gateway merchants.",
+  "type": "module",
+  "main": "dist/checkout-widget.js",
+  "module": "dist/checkout-widget.mjs",
+  "types": "dist/index.d.ts",
+  "scripts": {
+    "build": "tsc -p tsconfig.json --emitDeclarationOnly --outDir dist && vite build",
+    "dev": "vite build --watch"
+  },
+  "devDependencies": {
+    "typescript": "^5.6.3",
+    "vite": "^5.4.11"
+  }
+}

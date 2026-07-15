@@ -1,0 +1,6 @@
+apiVersion: v2
+name: payment-gateway
+description: Self-hosted payment orchestration gateway (multi-channel routing, ledger, webhooks)
+type: application
+version: 0.1.0
+appVersion: "0.1.0"
