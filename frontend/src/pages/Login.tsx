@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { api, setToken } from "../api/client";
+import { Button, ErrorBanner } from "../components/ui";
 import { t, type Lang } from "../i18n";
 
 export default function Login({ lang, onLogin, onToggleLang }: { lang: Lang; onLogin: () => void; onToggleLang: () => void }) {
@@ -44,13 +45,13 @@ export default function Login({ lang, onLogin, onToggleLang }: { lang: Lang; onL
             onChange={(e) => setTokenInput(e.target.value)}
             autoFocus
           />
-          {error && <div className="error-banner">{error}</div>}
-          <button className="btn btn-primary" type="submit" disabled={checking || !token}>
-            {checking ? t("loading", lang) : t("login", lang)}
-          </button>
-          <button type="button" className="btn" onClick={onToggleLang}>
+          <ErrorBanner message={error} />
+          <Button variant="primary" type="submit" loading={checking} disabled={!token}>
+            {t("login", lang)}
+          </Button>
+          <Button type="button" onClick={onToggleLang}>
             {lang === "en" ? "中文" : "English"}
-          </button>
+          </Button>
           <div className="login-trust">{t("loginTrust", lang)}</div>
         </form>
       </div>

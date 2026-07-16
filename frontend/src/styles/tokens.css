@@ -1,0 +1,104 @@
+/* Design tokens — "Ledger" v2. Every color, spacing, radius, shadow, and
+   transition value used anywhere in the console is a variable declared
+   here. Components never hardcode a color — that's what makes dark mode
+   a second variable block instead of a second stylesheet. */
+
+:root {
+  /* Canvas vs. chrome: --bg is the page canvas, --surface is chrome
+     (sidebar/header) and cards/tables — a shade lighter than canvas, the
+     Stripe/Linear pattern of "white chrome floating on gray canvas." */
+  --bg: #f5f6f8;
+  --surface: #ffffff;
+  --surface-2: #eef0f4; /* hover / subtle fill */
+  --surface-3: #e4e7ed; /* active / stronger fill */
+  --border: #e3e6ec;
+  --border-strong: #d2d7e0;
+
+  --ink: #11151f;
+  --muted: #5c6577;
+  --faint: #94a0b3;
+
+  --accent: #2451e6;
+  --accent-hover: #1d44c9;
+  --accent-ink: #ffffff;
+  --accent-soft: #e9edfd;
+  --accent-ring: rgba(36, 81, 230, 0.35);
+
+  --ok: #0f8a4c;
+  --ok-soft: #e4f6ec;
+  --warn: #b06a06;
+  --warn-soft: #fdf1de;
+  --err: #c8342b;
+  --err-soft: #fbe9e8;
+
+  --scrim: rgba(13, 17, 28, 0.4);
+  --skeleton-base: var(--surface-2);
+  --skeleton-shine: #dfe4ec;
+
+  --radius-sm: 8px;
+  --radius: 12px;
+  --radius-lg: 16px;
+  --radius-full: 999px;
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
+
+  --font-sans: "Inter Variable", "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  --shadow-xs: 0 1px 2px rgba(15, 20, 32, 0.05);
+  --shadow-sm: 0 1px 3px rgba(15, 20, 32, 0.08), 0 1px 2px rgba(15, 20, 32, 0.04);
+  --shadow-md: 0 12px 32px rgba(15, 20, 32, 0.14), 0 2px 8px rgba(15, 20, 32, 0.06);
+
+  --ease: cubic-bezier(0.4, 0, 0.2, 1);
+  --transition-fast: 120ms;
+  --transition: 180ms;
+
+  --sidebar-w: 248px;
+  --header-h: 56px;
+
+  color-scheme: light;
+}
+
+:root.dark {
+  --bg: #0a0b0d;
+  --surface: #131418;
+  --surface-2: #1c1e23;
+  --surface-3: #262931;
+  --border: #292c33;
+  --border-strong: #383c46;
+
+  --ink: #edf0f4;
+  --muted: #99a1b1;
+  --faint: #656d7d;
+
+  --accent: #5885f5;
+  --accent-hover: #729bff;
+  --accent-ink: #0a0b0d;
+  --accent-soft: rgba(88, 133, 245, 0.16);
+  --accent-ring: rgba(88, 133, 245, 0.4);
+
+  --ok: #3ecb84;
+  --ok-soft: rgba(62, 203, 132, 0.14);
+  --warn: #eba336;
+  --warn-soft: rgba(235, 163, 54, 0.14);
+  --err: #f0645c;
+  --err-soft: rgba(240, 100, 92, 0.14);
+
+  --scrim: rgba(0, 0, 0, 0.6);
+  --skeleton-base: var(--surface-2);
+  --skeleton-shine: #2c2f37;
+
+  --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.3);
+  --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.4), 0 1px 2px rgba(0, 0, 0, 0.3);
+  --shadow-md: 0 12px 32px rgba(0, 0, 0, 0.5), 0 2px 8px rgba(0, 0, 0, 0.3);
+
+  /* Native form controls (select, checkbox, scrollbar, dialog::backdrop)
+     render in the dark palette without any per-control override. */
+  color-scheme: dark;
+}

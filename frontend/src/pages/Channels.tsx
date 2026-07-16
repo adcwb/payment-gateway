@@ -8,11 +8,32 @@ import {
   type Merchant,
   type RoutingRule,
 } from "../api/client";
-import { Button, Card, EmptyState, ErrorBanner, Field, FormGrid, Modal, Pill, TableSkeleton, TableWrap, Topbar } from "../components/ui";
+import {
+  Badge,
+  Button,
+  ChipToggle,
+  Dialog,
+  Drawer,
+  DrawerFormFooter,
+  EmptyState,
+  ErrorBanner,
+  Field,
+  FormGrid,
+  Menu,
+  MenuItem,
+  TableSkeleton,
+  TableWrap,
+  ToolbarSearch,
+  Toolbar,
+  ToolbarSpacer,
+  useLatched,
+  useToast,
+} from "../components/ui";
+import { IconChannels, IconMore, IconPlus } from "../components/icons";
 import { t, type Lang } from "../i18n";
 
 // ---------------------------------------------------------------------------
-// Form state shared between the inline create form and the edit modal.
+// Form state shared between the Create drawer and the Edit drawer.
 // ---------------------------------------------------------------------------
 
 interface FormState {
@@ -70,23 +91,9 @@ function methodLabel(m: string) {
   return m.replace("METHOD_TYPE_", "");
 }
 
-function ChipToggle({ options, value, onChange }: { options: string[]; value: string[]; onChange: (v: string[]) => void }) {
-  const toggle = (o: string) => onChange(value.includes(o) ? value.filter((x) => x !== o) : [...value, o]);
-  return (
-    <div className="flex gap-2" style={{ flexWrap: "wrap", marginTop: 6 }}>
-      {options.map((o) => (
-        <label key={o} className="checkbox">
-          <input type="checkbox" checked={value.includes(o)} onChange={() => toggle(o)} />
-          {methodLabel(o)}
-        </label>
-      ))}
-    </div>
-  );
-}
-
-// Bounded ceilings (e.g. Alipay's 4 regions) render as checkboxes; a "*"
-// ceiling is genuinely open-ended, so it falls back to a free-text list —
-// design doc Part II §18.
+// Bounded ceilings (e.g. Alipay's 4 regions) render as chips; a "*" ceiling
+// is genuinely open-ended, so it falls back to a free-text list — design
+// doc Part II §18.
 function CapabilityListField({
   label,
   ceiling,
@@ -140,11 +147,11 @@ function CredentialInput({
   const label = (
     <>
       {field.label || field.key}
-      {field.required ? " *" : ""} {configured && <Pill tone="ok">✓</Pill>}
+      {field.required ? " *" : ""} {configured && <Badge tone="ok">✓</Badge>}
     </>
   );
   return (
-    <Field label={label}>
+    <Field label={label} help={field.description}>
       {field.type === "textarea" ? (
         <textarea rows={3} value={value ?? ""} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} style={{ fontFamily: "var(--font-mono)" }} />
       ) : field.type === "select" ? (
@@ -166,20 +173,15 @@ function CredentialInput({
           />
           {field.secret && (
             <Button type="button" size="sm" onClick={() => setShow((s) => !s)}>
-              {show ? "🙈" : "👁"}
+              {show ? "Hide" : "Show"}
             </Button>
           )}
           {configured && (
-            <Button type="button" size="sm" variant="danger" onClick={() => onChange("")} title="Clear this credential">
+            <Button type="button" size="sm" variant="destructive" onClick={() => onChange("")} title="Clear this credential">
               ✕
             </Button>
           )}
         </div>
-      )}
-      {field.description && (
-        <p className="muted" style={{ fontSize: 11 }}>
-          {field.description}
-        </p>
       )}
     </Field>
   );
@@ -198,7 +200,7 @@ function groupFields(fields: CredentialFieldInfo[]): { group: string; fields: Cr
 }
 
 // ---------------------------------------------------------------------------
-// Shared form body
+// Shared form body (rendered inside both the Create and Edit drawers)
 // ---------------------------------------------------------------------------
 
 function ChannelFormBody({
@@ -270,7 +272,7 @@ function ChannelFormBody({
       </div>
       <br />
       <div className="field-label">{t("supportedMethods", lang)}</div>
-      <ChipToggle options={methodOptions} value={form.methods} onChange={(v) => patch({ methods: v })} />
+      <ChipToggle options={methodOptions} value={form.methods} onChange={(v) => patch({ methods: v })} labelFor={methodLabel} />
       <br />
       <FormGrid>
         <CapabilityListField
@@ -357,92 +359,76 @@ export default function Channels({ lang }: { lang: Lang }) {
   const kinds = useAsync((signal) => api.get<{ items?: ChannelKindInfo[] }>("/v1/channel-kinds", { signal }), []);
   const rules = useAsync((signal) => api.get<{ items?: RoutingRule[] }>("/v1/routing-rules", { signal }), []);
   const merchants = useAsync((signal) => api.get<{ items?: Merchant[] }>("/v1/merchants?pageSize=200", { signal }), []);
+  const toast = useToast();
 
   const kindList = kinds.data?.items ?? [];
   const kindByKey = useMemo(() => Object.fromEntries(kindList.map((k) => [k.kind, k])), [kindList]);
   const merchantList = merchants.data?.items ?? [];
 
-  const [kind, setKind] = useState("");
-  const [form, setForm] = useState<FormState>(emptyForm());
-  const [err, setErr] = useState("");
+  const [query, setQuery] = useState("");
+  const [creating, setCreating] = useState(false);
   const [editing, setEditing] = useState<Channel | null>(null);
-
-  // Seed the create form's defaults the first time kinds finish loading, and
-  // whenever the admin switches kind.
-  const onKindChange = (k: string) => {
-    setKind(k);
-    setForm((f) => formFromKindDefaults(kindByKey[k], f));
-  };
-  if (!kind && kindList.length > 0) {
-    onKindChange(kindList[0].kind);
-  }
+  const [deleting, setDeleting] = useState<Channel | null>(null);
+  const latchedEditing = useLatched(editing);
+  const latchedDeleting = useLatched(deleting);
 
   const refCount = (channelId: string) => (rules.data?.items ?? []).filter((r) => r.channelChain.includes(channelId)).length;
 
-  const create = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setErr("");
-    try {
-      await api.post("/v1/channels", buildCreatePayload(form, kind));
-      setForm(formFromKindDefaults(kindByKey[kind], emptyForm()));
-      channels.refresh();
-    } catch (e) {
-      setErr(e instanceof Error ? e.message : String(e));
-    }
-  };
+  const filtered = (channels.data?.items ?? []).filter((c) => {
+    const q = query.trim().toLowerCase();
+    if (!q) return true;
+    return c.name.toLowerCase().includes(q) || (kindByKey[c.kind]?.displayName ?? c.kind).toLowerCase().includes(q);
+  });
 
   const toggleEnabled = async (ch: Channel) => {
     try {
       await api.put(`/v1/channels/${ch.id}`, { enabled: !ch.enabled });
       channels.refresh();
     } catch (e) {
-      setErr(e instanceof Error ? e.message : String(e));
+      toast.error(e instanceof Error ? e.message : String(e));
     }
   };
 
-  const remove = async (ch: Channel) => {
-    if (refCount(ch.id) > 0) return;
-    if (!window.confirm(`${t("delete", lang)} "${ch.name}"?`)) return;
+  const confirmDelete = async () => {
+    if (!deleting) return;
     try {
-      await api.del(`/v1/channels/${ch.id}`);
+      await api.del(`/v1/channels/${deleting.id}`);
+      toast.success(t("deletedSuccess", lang));
+      setDeleting(null);
       channels.refresh();
     } catch (e) {
-      setErr(e instanceof Error ? e.message : String(e));
+      toast.error(e instanceof Error ? e.message : String(e));
     }
   };
 
   return (
-    <div>
-      <Topbar eyebrow="payment-gateway" title={t("channels", lang)} />
-      <Card>
-        <form onSubmit={create}>
-          <FormGrid>
-            <Field label={t("channelKind", lang)}>
-              <select value={kind} onChange={(e) => onKindChange(e.target.value)}>
-                {kindList.map((k) => (
-                  <option key={k.kind} value={k.kind}>
-                    {k.displayName}
-                  </option>
-                ))}
-              </select>
-            </Field>
-          </FormGrid>
-          <ChannelFormBody lang={lang} form={form} setForm={setForm} kindInfo={kindByKey[kind]} merchants={merchantList} configuredKeys={[]} isEdit={false} />
-          <div className="form-actions">
-            <Button variant="primary" type="submit">
-              {t("create", lang)}
-            </Button>
-          </div>
-          <ErrorBanner message={err} />
-        </form>
-      </Card>
-      <br />
-      <ErrorBanner message={channels.error} />
+    <>
+      <div className="page-header">
+        <h1 className="page-title">{t("channels", lang)}</h1>
+        <p className="page-description">{t("channelsDesc", lang)}</p>
+      </div>
+      <Toolbar>
+        <ToolbarSearch value={query} onChange={setQuery} placeholder={t("searchPlaceholder", lang)} />
+        <ToolbarSpacer />
+        <Button variant="primary" onClick={() => setCreating(true)}>
+          <IconPlus width={14} height={14} />
+          {t("create", lang)}
+        </Button>
+      </Toolbar>
       <TableWrap>
         {channels.loading ? (
           <TableSkeleton cols={8} />
-        ) : !channels.data?.items?.length ? (
-          <EmptyState label={t("noData", lang)} />
+        ) : !filtered.length ? (
+          <EmptyState
+            icon={<IconChannels width={22} height={22} />}
+            title={t("noChannelsTitle", lang)}
+            description={t("noChannelsDesc", lang)}
+            primaryAction={
+              <Button variant="primary" size="sm" onClick={() => setCreating(true)}>
+                {t("create", lang)}
+              </Button>
+            }
+          />
         ) : (
           <table>
             <thead>
@@ -455,34 +441,45 @@ export default function Channels({ lang }: { lang: Lang }) {
                 <th>{t("weight", lang)}</th>
                 <th>{t("status", lang)}</th>
                 <th>{t("routingRules", lang)}</th>
-                <th>{t("actions", lang)}</th>
+                <th />
               </tr>
             </thead>
             <tbody>
-              {channels.data.items.map((c) => {
+              {filtered.map((c) => {
                 const refs = refCount(c.id);
                 return (
                   <tr key={c.id}>
                     <td className="mono">{c.name}</td>
                     <td>{kindByKey[c.kind]?.displayName ?? c.kind}</td>
                     <td>{c.supportedMethods.map(methodLabel).join(", ")}</td>
-                    <td>{c.sandboxMode ? <Pill tone="warn">sandbox</Pill> : <Pill tone="ok">live</Pill>}</td>
+                    <td>{c.sandboxMode ? <Badge tone="warn">sandbox</Badge> : <Badge tone="ok">live</Badge>}</td>
                     <td>
-                      <Pill tone={c.breakerState === "open" ? "err" : c.breakerState === "half_open" ? "warn" : "ok"}>{c.breakerState || "closed"}</Pill>
+                      <Badge tone={c.breakerState === "open" ? "err" : c.breakerState === "half_open" ? "warn" : "ok"}>{c.breakerState || "closed"}</Badge>
                     </td>
-                    <td>{c.weight}</td>
-                    <td>{c.enabled ? <Pill tone="ok">{t("enabled", lang)}</Pill> : <Pill tone="muted">{t("disabled", lang)}</Pill>}</td>
-                    <td>{refs}</td>
-                    <td className="row-actions">
-                      <Button size="sm" onClick={() => setEditing(c)}>
-                        {t("edit", lang)}
-                      </Button>
-                      <Button size="sm" onClick={() => toggleEnabled(c)}>
-                        {c.enabled ? t("disableAction", lang) : t("enableAction", lang)}
-                      </Button>
-                      <Button size="sm" variant="danger" disabled={refs > 0} title={refs > 0 ? t("usedByRulesHint", lang) : ""} onClick={() => remove(c)}>
-                        {t("delete", lang)}
-                      </Button>
+                    <td className="mono">{c.weight}</td>
+                    <td>{c.enabled ? <Badge tone="ok">{t("enabled", lang)}</Badge> : <Badge tone="muted">{t("disabled", lang)}</Badge>}</td>
+                    <td className="mono">{refs}</td>
+                    <td>
+                      <div className="row-actions">
+                        <Menu
+                          trigger={({ onClick }) => (
+                            <Button variant="ghost" size="icon" onClick={onClick} aria-label={t("actions", lang)}>
+                              <IconMore width={16} height={16} />
+                            </Button>
+                          )}
+                        >
+                          <MenuItem onClick={() => setEditing(c)}>{t("edit", lang)}</MenuItem>
+                          <MenuItem onClick={() => toggleEnabled(c)}>{c.enabled ? t("disableAction", lang) : t("enableAction", lang)}</MenuItem>
+                          <MenuItem
+                            destructive
+                            disabled={refs > 0}
+                            title={refs > 0 ? t("usedByRulesHint", lang) : undefined}
+                            onClick={() => setDeleting(c)}
+                          >
+                            {t("delete", lang)}
+                          </MenuItem>
+                        </Menu>
+                      </div>
                     </td>
                   </tr>
                 );
@@ -491,44 +488,156 @@ export default function Channels({ lang }: { lang: Lang }) {
           </table>
         )}
       </TableWrap>
-      {editing && (
-        <EditChannelModal
-          lang={lang}
-          channel={editing}
-          kindInfo={kindByKey[editing.kind]}
-          merchants={merchantList}
-          onClose={() => setEditing(null)}
-          onSaved={() => {
-            setEditing(null);
-            channels.refresh();
-          }}
-        />
-      )}
-    </div>
+
+      <CreateChannelDrawer
+        open={creating}
+        lang={lang}
+        kindList={kindList}
+        kindByKey={kindByKey}
+        merchants={merchantList}
+        onClose={() => setCreating(false)}
+        onCreated={() => {
+          setCreating(false);
+          channels.refresh();
+          toast.success(t("createdSuccess", lang));
+        }}
+      />
+
+      <EditChannelDrawer
+        open={editing !== null}
+        channel={latchedEditing}
+        kindByKey={kindByKey}
+        merchants={merchantList}
+        lang={lang}
+        onClose={() => setEditing(null)}
+        onSaved={() => {
+          setEditing(null);
+          channels.refresh();
+          toast.success(t("savedSuccess", lang));
+        }}
+      />
+
+      <Dialog open={deleting !== null} onClose={() => setDeleting(null)} title={t("confirmDeleteTitle", lang)}
+        footer={
+          <>
+            <Button variant="destructive" onClick={confirmDelete}>{t("delete", lang)}</Button>
+            <Button onClick={() => setDeleting(null)}>{t("cancel", lang)}</Button>
+          </>
+        }
+      >
+        <p className="muted">{latchedDeleting?.name}</p>
+      </Dialog>
+    </>
   );
 }
 
-function EditChannelModal({
+function CreateChannelDrawer({
+  open,
   lang,
-  channel,
-  kindInfo,
+  kindList,
+  kindByKey,
   merchants,
   onClose,
-  onSaved,
+  onCreated,
 }: {
+  open: boolean;
   lang: Lang;
-  channel: Channel;
-  kindInfo: ChannelKindInfo | undefined;
+  kindList: ChannelKindInfo[];
+  kindByKey: Record<string, ChannelKindInfo>;
   merchants: Merchant[];
   onClose: () => void;
-  onSaved: () => void;
+  onCreated: () => void;
 }) {
-  const [form, setForm] = useState<FormState>(formFromChannel(channel));
+  const [kind, setKind] = useState("");
+  const [form, setForm] = useState<FormState>(emptyForm());
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
 
-  const webhookUrl = `${window.location.origin}/webhooks/${channel.id}`;
+  if (!kind && kindList.length > 0) {
+    setKind(kindList[0].kind);
+    setForm((f) => formFromKindDefaults(kindByKey[kindList[0].kind], f));
+  }
+
+  const onKindChange = (k: string) => {
+    setKind(k);
+    setForm((f) => formFromKindDefaults(kindByKey[k], f));
+  };
+
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setErr("");
+    setBusy(true);
+    try {
+      await api.post("/v1/channels", buildCreatePayload(form, kind));
+      setForm(formFromKindDefaults(kindByKey[kind], emptyForm()));
+      onCreated();
+    } catch (e) {
+      setErr(e instanceof Error ? e.message : String(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <Drawer
+      open={open}
+      onClose={onClose}
+      title={t("create", lang)}
+      subtitle={t("channels", lang)}
+      footer={<DrawerFormFooter formId="create-channel-form" busy={busy} onCancel={onClose} submitLabel={t("create", lang)} cancelLabel={t("cancel", lang)} />}
+    >
+      <form id="create-channel-form" onSubmit={submit}>
+        <FormGrid>
+          <Field label={t("channelKind", lang)}>
+            <select value={kind} onChange={(e) => onKindChange(e.target.value)}>
+              {kindList.map((k) => (
+                <option key={k.kind} value={k.kind}>
+                  {k.displayName}
+                </option>
+              ))}
+            </select>
+          </Field>
+        </FormGrid>
+        <ChannelFormBody lang={lang} form={form} setForm={setForm} kindInfo={kindByKey[kind]} merchants={merchants} configuredKeys={[]} isEdit={false} />
+        <ErrorBanner message={err} />
+      </form>
+    </Drawer>
+  );
+}
+
+function EditChannelDrawer({
+  open,
+  channel,
+  kindByKey,
+  merchants,
+  lang,
+  onClose,
+  onSaved,
+}: {
+  open: boolean;
+  channel: Channel | null;
+  kindByKey: Record<string, ChannelKindInfo>;
+  merchants: Merchant[];
+  lang: Lang;
+  onClose: () => void;
+  onSaved: () => void;
+}) {
+  const [form, setForm] = useState<FormState>(() => (channel ? formFromChannel(channel) : emptyForm()));
+  const [lastChannelId, setLastChannelId] = useState<string | null>(null);
+  const [err, setErr] = useState("");
+  const [busy, setBusy] = useState(false);
   const [copied, setCopied] = useState(false);
+
+  if (channel && channel.id !== lastChannelId) {
+    setLastChannelId(channel.id);
+    setForm(formFromChannel(channel));
+    setErr("");
+  }
+
+  if (!channel) return <Drawer open={open} onClose={onClose} title={t("edit", lang)}>{null}</Drawer>;
+
+  const webhookUrl = `${window.location.origin}/webhooks/${channel.id}`;
+  const kindInfo = kindByKey[channel.kind];
 
   const save = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -545,11 +654,14 @@ function EditChannelModal({
   };
 
   return (
-    <Modal title={`${t("edit", lang)} — ${channel.name}`} onClose={onClose}>
-      <form onSubmit={save}>
-        <p className="muted" style={{ fontSize: 11.5 }}>
-          {t("channelKind", lang)}: {kindInfo?.displayName ?? channel.kind}
-        </p>
+    <Drawer
+      open={open}
+      onClose={onClose}
+      title={`${t("edit", lang)} — ${channel.name}`}
+      subtitle={kindInfo?.displayName ?? channel.kind}
+      footer={<DrawerFormFooter formId="edit-channel-form" busy={busy} onCancel={onClose} submitLabel={t("save", lang)} cancelLabel={t("cancel", lang)} />}
+    >
+      <form id="edit-channel-form" onSubmit={save}>
         <Field label={t("webhookUrl", lang)}>
           <div className="flex gap-2">
             <input value={webhookUrl} readOnly className="mono" />
@@ -566,6 +678,7 @@ function EditChannelModal({
             </Button>
           </div>
         </Field>
+        <br />
         <ChannelFormBody
           lang={lang}
           form={form}
@@ -580,16 +693,9 @@ function EditChannelModal({
             {t("credentialsUpdatedAt", lang)}: {channel.credentialsUpdatedAt}
           </p>
         )}
-        <div className="form-actions">
-          <Button variant="primary" type="submit" disabled={busy}>
-            {t("save", lang)}
-          </Button>
-          <Button type="button" onClick={onClose}>
-            {t("cancel", lang)}
-          </Button>
-        </div>
         <ErrorBanner message={err} />
       </form>
-    </Modal>
+    </Drawer>
   );
 }
+
