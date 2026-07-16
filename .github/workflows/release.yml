@@ -27,7 +27,7 @@ jobs:
           rm -rf backend/internal/console/dist
           cp -r frontend/dist backend/internal/console/dist
 
-      - uses: actions/setup-go@v5
+      - uses: actions/setup-go@v7
         with:
           go-version-file: backend/go.mod
           cache-dependency-path: backend/go.sum
