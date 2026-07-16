@@ -115,7 +115,7 @@ jobs:
       - name: Build unified binary
         working-directory: backend
         run: CGO_ENABLED=0 go build -trimpath -o server ./cmd/server
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: payment-gateway-${{ github.sha }}-linux-amd64
           path: backend/server
