@@ -16,7 +16,7 @@ A self-hosted **payment orchestration layer** written in Go. One binary puts a u
 - **Webhooks & events** — per-channel inbound signature verification/normalization, plus a durable outbound event bus (HMAC-signed) to merchant-configured endpoints, ported from the sibling ai-gateway's own event bus design ([design](docs/design/05-webhooks-and-eventbus.md))
 - **Multi-tenancy** — merchant → store → API key hierarchy, RBAC roles, bootstrap admin token + admin API keys ([design](docs/design/03-multi-tenancy-and-auth.md))
 - **gRPC + HTTP, proto-first** — one implementation registers on both a native Kratos gRPC server and its HTTP/JSON mirror, generated from `api/payment/v1/*.proto`
-- **Merchant console** — React SPA embedded in the binary at `/console/`: merchants/stores, API keys, payment channels, routing rules, transactions (with refund), users & admin keys — maintained under [`frontend/`](frontend/)
+- **Merchant console** — a hand-rolled React SPA (no UI-framework dependency — CSS design tokens, native `<dialog>`/`popover`-based components, light/dark mode) embedded in the binary at `/console/`: merchants/stores, API keys, payment channels, routing rules, transactions (with refund), admin users, admin API keys — maintained under [`frontend/`](frontend/)
 - **Checkout widget** — an embeddable, framework-agnostic TypeScript snippet that renders eligible payment methods (narrowed by on-device Apple Pay/Google Pay capability checks) for a merchant's own checkout page — maintained under [`checkout-widget/`](checkout-widget/)
 - **Multi-database** — MySQL (recommended for production), PostgreSQL, SQLite (demo/tests)
 

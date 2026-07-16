@@ -16,7 +16,7 @@
 - **Webhook 与事件** —— 按渠道的入站签名验证/归一化，加上一个持久化的出站事件总线（HMAC 签名）推送到商户配置的端点，移植自姊妹项目 ai-gateway 自己的事件总线设计（[设计文档](docs/design/05-webhooks-and-eventbus.md)）
 - **多租户** —— 商户 → 门店 → API 密钥层级、RBAC 角色、引导管理员令牌 + 管理员 API 密钥（[设计文档](docs/design/03-multi-tenancy-and-auth.md)）
 - **gRPC + HTTP，proto-first** —— 同一份实现同时注册在原生 Kratos gRPC 服务器及其 HTTP/JSON 镜像上，均由 `api/payment/v1/*.proto` 生成
-- **商户控制台** —— 嵌入二进制、位于 `/console/` 的 React 单页应用：商户/门店、API 密钥、支付渠道、路由规则、交易（含退款）、用户与管理密钥——维护于 [`frontend/`](frontend/)
+- **商户控制台** —— 一个手写的 React 单页应用（不依赖任何 UI 框架——CSS 设计令牌、基于原生 `<dialog>`/`popover` 的组件体系，支持浅色/深色模式），嵌入二进制、位于 `/console/`：商户/门店、API 密钥、支付渠道、路由规则、交易（含退款）、管理员用户、管理员密钥——维护于 [`frontend/`](frontend/)
 - **结算组件** —— 一个可嵌入的、与框架无关的 TypeScript 代码片段，为商户自己的结算页面渲染可用支付方式（并通过设备端 Apple Pay/Google Pay 能力检测进一步收窄）——维护于 [`checkout-widget/`](checkout-widget/)
 - **多数据库** —— MySQL（生产环境推荐）、PostgreSQL、SQLite（演示/测试）
 

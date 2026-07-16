@@ -29,7 +29,7 @@ npm run dev        # dev server on :5174, /pay proxied to :8090
 
 ## Backend conventions (enforced in review)
 
-These follow the Kratos layering rules described in `backend/CLAUDE.md`:
+These follow the Kratos layering rules described in [CLAUDE.md](CLAUDE.md):
 
 1. **Proto is the source of truth** for `PaymentService`/`ChannelService`/`RoutingService`/`MerchantService`/`AuthService` — edit `api/payment/v1/*.proto`, regenerate, then implement in `internal/service/`. Inbound PSP webhooks are plain HTTP handlers (payload shape is channel-specific, not ours to define).
 2. **Layering** — `biz` holds business rules and never imports `service`/`data`; `service` only decodes/encodes (gRPC or HTTP); `data` only touches DB/Redis.
